@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>דו־קרב חיבורי תאומים</title>
+  <style>
+    :root {
+      /* תמה מוארת וכיפית עם סגולים דומיננטיים */
+      --bg: #f4ecff;
+      --bg-grad-1: #ede2ff;
+      --bg-grad-2: #fff7ff;
+      --card: #ffffff;
+      --accent: #8a5cff;   /* סגול ראשי */
+      --accent-2: #c056ff; /* סגול ורוד */
+      --accent-3: #47d7ff; /* תכלת */
+      --text: #2e2a44;
+      --muted: #6f6a86;
+      --bad: #ff5c7a;
+      --good: #27c595;
+      --shadow: 0 10px 30px rgba(37, 19, 77, 0.18);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(1200px 800px at 10% -10%, var(--bg-grad-1) 0%, var(--bg) 30%),
+        radial-gradient(900px 600px at 110% 10%, var(--bg-grad-2) 0%, var(--bg) 50%),
+        var(--bg);
+      color: var(--text);
+      font-family: "Heebo", "Rubik", ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      min-height: 100vh; display: grid; place-items: center; padding: 16px;
+    }
+    .app { width: 100%; max-width: 1100px; }
+
+    .card {
+      background: linear-gradient(180deg, rgba(138,92,255,0.06), rgba(255,255,255,0.9));
+      border: 1px solid rgba(138,92,255,0.18);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .header { display:flex; align-items:center; justify-content:space-between; padding: 14px 18px; margin-bottom: 12px; }
+    .logo { font-weight: 900; letter-spacing: 0.4px; color: var(--accent); }
+    .pill { background: rgba(71,215,255,0.15); padding: 6px 10px; border-radius: 999px; color: var(--muted); font-size: 13px; border:1px solid rgba(71,215,255,0.25); }
+
+    .arena { display:grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+    .panel { padding: 14px; position: relative; overflow: hidden; }
+
+    .name-row { display:flex; align-items:center; gap:10px; margin-bottom: 8px; }
+    .avatar { width: 30px; height: 30px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); display:grid; place-items:center; font-weight:900; color:white; }
+    .you .avatar { background: linear-gradient(135deg, var(--accent-3), var(--accent)); color:#1a123d; }
+    .flag { font-size: 18px; }
+
+    .progress-dots { display:flex; flex-wrap: wrap; gap:6px; }
+    .dot { width: 18px; height: 18px; border-radius: 6px; background: rgba(138,92,255,0.12); border: 1px solid rgba(138,92,255,0.25); }
+    .dot.correct { background: rgba(39,197,149,0.25); border-color: var(--good); }
+    .dot.wrong { background: rgba(255,92,122,0.25); border-color: var(--bad); }
+    .dot.current { outline: 2px solid var(--accent-2); }
+
+    .question-wrap {
+      display:grid; place-items:center; height: 220px; border-radius: 14px;
+      background:
+        radial-gradient(600px 240px at 50% -10%, rgba(138,92,255,0.22), rgba(255,255,255,0.5)),
+        linear-gradient(0deg, rgba(255,255,255,0.6), rgba(255,255,255,0.6));
+      border:1px solid rgba(138,92,255,0.25); margin: 10px 0 14px; position: relative;
+    }
+
+    .question { font-size: clamp(44px, 7vw, 78px); font-weight: 900; letter-spacing: 1px; text-shadow: 0 1px 0 rgba(255,255,255,0.45); color:#2b1b66; }
+
+    .timer { position:absolute; bottom:0; right:0; height: 10px; width: 100%; background: rgba(138,92,255,0.14); overflow: hidden; border-bottom-right-radius: 14px; border-bottom-left-radius: 14px; }
+    .timer > .bar { height: 100%; width: 100%; background: linear-gradient(90deg, var(--accent-2), var(--accent), var(--accent-3)); transform-origin: right; }
+
+    .options { display:grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+    .btn { padding: 14px 12px; border-radius: 14px; background: rgba(138,92,255,0.12); color: var(--text); font-weight: 900; font-size: 20px; border: 1px solid rgba(138,92,255,0.25); cursor: pointer; transition: transform 0.06s ease, background 0.2s ease, border-color 0.2s ease; }
+    .btn:hover { transform: translateY(-2px); background: rgba(138,92,255,0.2); }
+    .btn:active { transform: translateY(0); }
+    .btn.correct { background: rgba(39,197,149,0.25); border-color: var(--good); }
+    .btn.wrong { background: rgba(255,92,122,0.25); border-color: var(--bad); }
+    .btn[disabled] { opacity: 0.6; cursor:not-allowed; }
+
+    .matchmaking { padding: 22px; display:grid; gap: 14px; text-align:center; }
+    .spinner { margin: 0 auto; width: 44px; height: 44px; border-radius: 50%; border: 4px solid rgba(138,92,255,0.18); border-top-color: var(--accent); animation: spin 1s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .vs-banner { position:absolute; top: 8px; left: 8px; font-size: 12px; background: rgba(71,215,255,0.18); padding:6px 10px; border-radius:999px; color: var(--muted); border:1px solid rgba(71,215,255,0.25); }
+
+    .footer { display:flex; align-items:center; justify-content:space-between; padding: 10px 14px; margin-top: 12px; font-size: 14px; color: var(--muted); }
+
+    .hidden { display:none !important; }
+
+    .result { display:grid; gap: 10px; padding: 20px; text-align:center; }
+    .result h2 { margin: 0; font-size: 32px; color:#411a87; }
+    .tag { display:inline-block; padding: 6px 10px; border-radius:999px; font-weight:800; border:1px solid rgba(138,92,255,0.3); }
+    .tag.win { background: rgba(39,197,149,0.25); border-color: var(--good); }
+    .tag.lose { background: rgba(255,92,122,0.25); border-color: var(--bad); }
+    .tag.draw { background: rgba(138,92,255,0.12); }
+    .play-again { margin-top: 8px; }
+
+    @media (max-width: 820px) {
+      .arena { grid-template-columns: 1fr; }
+      .options { grid-template-columns: repeat(3, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header card">
+      <div class="logo">➕ דו־קרב חיבורי תאומים</div>
+      <div class="pill" id="roundPill">מחפש/ת יריב…</div>
+    </div>
+
+    <!-- התאמת שחקנים -->
+    <section id="matchmaking" class="card matchmaking">
+      <div class="spinner"></div>
+      <div style="font-size:22px; font-weight:900">מחפש/ת ילד/ה אמיץ/ה לקרב מספרים…</div>
+      <div id="matchText" style="opacity:0.85">מחשב עפרונות… בודק קוסמי‑מתמטיקה…</div>
+    </section>
+
+    <!-- זירת המשחק -->
+    <section id="arena" class="arena hidden">
+      <div class="panel card you">
+        <div class="name-row">
+          <div class="avatar" id="youAvatar">ש</div>
+          <div>
+            <div style="font-weight:900"><span class="flag" id="youFlag">🇮🇱</span> <span id="youName">את/ה</span></div>
+            <div style="font-size:12px; color:var(--muted)">גיל 8 • רצף: <span id="youStreak">0</span></div>
+          </div>
+        </div>
+
+        <div class="question-wrap">
+          <div class="vs-banner">סיבוב <span id="roundNum">1</span> / 10</div>
+          <div id="question" class="question">2 + 2</div>
+          <div class="timer"><div id="timerBar" class="bar"></div></div>
+        </div>
+
+        <div id="options" class="options"></div>
+
+        <div class="footer">
+          <div>ניקוד: <strong id="youScore">0</strong></div>
+          <div>עד <span id="timeHint">5</span> שניות לשאלה</div>
+        </div>
+
+        <div class="progress-dots" id="youDots"></div>
+      </div>
+
+      <div class="panel card rival">
+        <div class="name-row">
+          <div class="avatar" id="rivalAvatar">י</div>
+          <div>
+            <div style="font-weight:900"><span class="flag" id="rivalFlag">🇪🇸</span> <span id="rivalName">יריב</span></div>
+            <div style="font-size:12px; color:var(--muted)">מד‑כיף <span id="rivalMMR">—</span></div>
+          </div>
+        </div>
+
+        <div class="question-wrap" style="height:220px; display:grid; place-items:center;">
+          <div style="text-align:center">
+            <div style="font-size:18px; color:var(--muted); margin-bottom:6px">קצב היריב</div>
+            <div id="rivalStatus" style="font-size:28px; font-weight:800">מחשיב…</div>
+          </div>
+          <div class="timer"><div id="rivalTimer" class="bar" style="transform: scaleX(0);"></div></div>
+        </div>
+
+        <div class="options" aria-hidden="true">
+          <button class="btn" disabled>—</button>
+          <button class="btn" disabled>—</button>
+          <button class="btn" disabled>—</button>
+          <button class="btn" disabled>—</button>
+          <button class="btn" disabled>—</button>
+        </div>
+
+        <div class="footer">
+          <div>ניקוד: <strong id="rivalScore">0</strong></div>
+          <div>יריב מדומה חמוד 🤖</div>
+        </div>
+
+        <div class="progress-dots" id="rivalDots"></div>
+      </div>
+    </section>
+
+    <!-- תוצאה -->
+    <section id="result" class="card result hidden">
+      <h2 id="resultTitle">סיום!</h2>
+      <div id="resultTag" class="tag">—</div>
+      <div id="resultStats" style="opacity:0.9"></div>
+      <button id="playAgain" class="btn play-again" style="justify-self:center; width: 220px;">משחק נוסף</button>
+    </section>
+  </div>
+
+  <script>
+    // === עזר ===
+    const $ = (sel) => document.querySelector(sel);
+    const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+    // מחוללי שמות ודגלים
+    const hebrewFirstNames = [
+      "אורי","נועה","מאיה","דניאל","אלה","טל","ליה","שחר","נועה","יואב","שירה","אדם","יעל","אדר","אלון","רוני","גיא","תמר","אביתר","ליהי","אייל","עמית","אריאל","אליה" 
+    ];
+    const countryFlags = ["🇮🇱","🇪🇸","🇫🇷","🇺🇸","🇬🇧","🇯🇵","🇧🇷","🇩🇪","🇮🇹","🇦🇷","🇨🇦","🇲🇽","🇦🇺","🇳🇱","🇰🇷"];
+
+    const random = (min, max) => Math.random() * (max - min) + min;
+    const randint = (min, max) => Math.floor(random(min, max + 1));
+
+    // === מצב משחק ===
+    const TOTAL_ROUNDS = 10;
+    const TIME_MIN_MS = 5000;   // 5 שניות
+    const TIME_MAX_MS = 10000;  // 10 שניות
+    let currentTimeLimitMs = TIME_MIN_MS;
+
+    let round = 0;
+    let youScore = 0, rivalScore = 0;
+    let youStreak = 0;
+    let currentCorrect = null;
+    let timerId = null, rivalTimerId = null;
+    let questions = [];
+
+    // === התאמת שחקנים ===
+    function startMatchmaking() {
+      $('#matchmaking').classList.remove('hidden');
+      $('#arena').classList.add('hidden');
+      $('#result').classList.add('hidden');
+      $('#roundPill').textContent = 'מחפש/ת יריב…';
+
+      const rival = pickRival();
+      const you = pickYou();
+
+      // עדכון תצוגה
+      $('#rivalName').textContent = rival.name;
+      $('#rivalMMR').textContent = rival.mmr;
+      $('#rivalAvatar').textContent = rival.name[0] || 'י';
+      $('#rivalFlag').textContent = rival.flag;
+
+      $('#youName').textContent = you.name;
+      $('#youAvatar').textContent = you.name[0] || 'ש';
+      $('#youFlag').textContent = you.flag;
+
+      const msgs = [
+        'משחיז מספרים…',
+        'מטעין סרגלי‑על…',
+        'שופך אבקת קסמי‑חיבור…',
+        'מוצא/ת יריב/ה לסופר‑דו־קרב…',
+      ];
+      let i = 0;
+      const id = setInterval(() => { $('#matchText').textContent = msgs[i % msgs.length]; i++; }, 900);
+
+      // התאמה אוטומטית אחרי ~2.2 שנ׳
+      setTimeout(() => { clearInterval(id); beginGame(rival, you); }, 2200);
+    }
+
+    function pickRival() {
+      const name = hebrewFirstNames[randint(0, hebrewFirstNames.length - 1)];
+      const flag = countryFlags[randint(0, countryFlags.length - 1)];
+      const mmr = 900 + randint(0, 400);
+      return { name, flag, mmr };
+    }
+    function pickYou() {
+      // מחולל שם מקומי (אפשר להחליף אח"כ)
+      const name = hebrewFirstNames[randint(0, hebrewFirstNames.length - 1)];
+      const flag = '🇮🇱';
+      return { name, flag };
+    }
+
+    // === התחלת משחק ===
+    function beginGame(rival, you) {
+      // איפוס מצב
+      round = 0; youScore = 0; rivalScore = 0; youStreak = 0; questions = [];
+      $('#youScore').textContent = '0';
+      $('#rivalScore').textContent = '0';
+      $('#youStreak').textContent = '0';
+      $('#rivalStatus').textContent = 'מוכן/ה!';
+      $('#rivalTimer').style.transform = 'scaleX(0)';
+
+      // הכנת נקודות התקדמות
+      $('#youDots').innerHTML = '';
+      $('#rivalDots').innerHTML = '';
+      for (let i = 0; i < TOTAL_ROUNDS; i++) {
+        const d1 = document.createElement('div'); d1.className = 'dot';
+        const d2 = document.createElement('div'); d2.className = 'dot';
+        $('#youDots').appendChild(d1); $('#rivalDots').appendChild(d2);
+      }
+
+      // יצירת שאלות: a+a כאשר a ∈ [0..10]
+      for (let i = 0; i < TOTAL_ROUNDS; i++) {
+        const a = randint(0, 10);
+        questions.push({ a, answer: a + a });
+      }
+
+      $('#matchmaking').classList.add('hidden');
+      $('#arena').classList.remove('hidden');
+      $('#result').classList.add('hidden');
+      $('#roundPill').textContent = 'סיבוב 1 מתוך 10';
+
+      nextRound();
+    }
+
+    // === מהלך סיבוב ===
+    function nextRound() {
+      if (round >= TOTAL_ROUNDS) { return endGame(); }
+
+      const youDots = $$('#youDots .dot');
+      const rivalDots = $$('#rivalDots .dot');
+      youDots.forEach(d => d.classList.remove('current'));
+      rivalDots.forEach(d => d.classList.remove('current'));
+
+      youDots[round]?.classList.add('current');
+      rivalDots[round]?.classList.add('current');
+
+      $('#roundNum').textContent = String(round + 1);
+      $('#roundPill').textContent = `סיבוב ${round + 1} מתוך ${TOTAL_ROUNDS}`;
+
+      const q = questions[round];
+      currentCorrect = q.answer;
+      $('#question').textContent = `${q.a} + ${q.a}`;
+
+      // זמן אקראי לשאלה: 5–10 שניות
+      currentTimeLimitMs = randint(TIME_MIN_MS, TIME_MAX_MS);
+      $('#timeHint').textContent = Math.round(currentTimeLimitMs / 1000);
+
+      renderOptions(q.answer);
+      startTimer();
+      simulateRivalForRound(round, q.answer);
+    }
+
+    function renderOptions(correct) {
+      const opts = computeSequentialOptions(correct);
+      const wrap = $('#options');
+      wrap.innerHTML = '';
+      opts.forEach((val, idx) => {
+        const b = document.createElement('button');
+        b.className = 'btn';
+        b.textContent = val;
+        b.dataset.value = String(val);
+        b.onclick = () => choose(val, b);
+        b.setAttribute('aria-keyshort', String(idx + 1));
+        wrap.appendChild(b);
+      });
+    }
+
+    function computeSequentialOptions(correct) {
+      // 5 מספרים עוקבים הכוללים את התשובה בתוך הטווח [0..20]
+      let start = Math.max(0, Math.min(20 - 4, correct - 2));
+      const shift = randint(-1, 1);
+      start = Math.max(0, Math.min(16, start + shift));
+      const arr = Array.from({ length: 5 }, (_, i) => start + i);
+      if (!arr.includes(correct)) { arr[2] = correct; arr.sort((a, b) => a - b); }
+      return arr;
+    }
+
+    // === טיימר ===
+    function startTimer() {
+      clearTimeout(timerId);
+      const bar = $('#timerBar');
+      bar.style.transition = 'none';
+      bar.style.transform = 'scaleX(1)';
+      // אנימציה לאורך הזמן האקראי
+      requestAnimationFrame(() => {
+        bar.style.transition = `transform ${currentTimeLimitMs}ms linear`;
+        bar.style.transform = 'scaleX(0)';
+      });
+
+      timerId = setTimeout(() => {
+        lockOptions();
+        markAnswer(null); // נגמר הזמן
+      }, currentTimeLimitMs);
+    }
+
+    function lockOptions() { $$('#options .btn').forEach(b => b.disabled = true); }
+    function unlockOptions() { $$('#options .btn').forEach(b => b.disabled = false); }
+
+    function choose(val, btn) {
+      if ($$('#options .btn').some(b => b.disabled)) return; // כבר נענתה
+      lockOptions();
+      const correct = currentCorrect;
+      if (val === correct) {
+        btn.classList.add('correct');
+      } else {
+        btn.classList.add('wrong');
+        const cbtn = $$('#options .btn').find(b => Number(b.dataset.value) === correct);
+        cbtn?.classList.add('correct');
+      }
+      markAnswer(val);
+    }
+
+    function markAnswer(valOrNull) {
+      clearTimeout(timerId);
+      const isCorrect = valOrNull === currentCorrect;
+      const dot = $$('#youDots .dot')[round];
+      dot.classList.remove('current');
+      dot.classList.add(isCorrect ? 'correct' : 'wrong');
+
+      if (isCorrect) { youScore++; youStreak++; }
+      else { youStreak = 0; }
+
+      $('#youScore').textContent = String(youScore);
+      $('#youStreak').textContent = String(youStreak);
+
+      setTimeout(() => { round++; nextRound(); unlockOptions(); }, 420);
+    }
+
+    // === סימולציית יריב ===
+    function simulateRivalForRound(rnd, correct) {
+      clearTimeout(rivalTimerId);
+      const rivalSpeed = randint(1500, 5000); // קצב יריב משתנה
+      const rivalAccuracy = Math.random() < 0.85; // 85% הצלחה
+
+      const rBar = $('#rivalTimer');
+      rBar.style.transition = 'none'; rBar.style.transform = 'scaleX(1)';
+      requestAnimationFrame(() => { rBar.style.transition = `transform ${rivalSpeed}ms linear`; rBar.style.transform = 'scaleX(0)'; });
+
+      $('#rivalStatus').textContent = 'חושב/ת…';
+
+      rivalTimerId = setTimeout(() => {
+        const dot = $$('#rivalDots .dot')[rnd];
+        dot.classList.remove('current');
+        if (rivalAccuracy) {
+          dot.classList.add('correct');
+          rivalScore++;
+          $('#rivalStatus').textContent = 'פגע/ה ✔';
+        } else {
+          dot.classList.add('wrong');
+          $('#rivalStatus').textContent = 'אופס! ✖';
+        }
+        $('#rivalScore').textContent = String(rivalScore);
+      }, rivalSpeed - 50);
+    }
+
+    // === סיום משחק ===
+    function endGame() {
+      $('#arena').classList.add('hidden');
+      $('#result').classList.remove('hidden');
+      const title = $('#resultTitle');
+      const tag = $('#resultTag');
+      const stats = $('#resultStats');
+
+      let outcome = 'draw';
+      if (youScore > rivalScore) outcome = 'win';
+      else if (youScore < rivalScore) outcome = 'lose';
+
+      title.textContent = outcome === 'win' ? 'ניצחון! 🏆' : outcome === 'lose' ? 'ניסיון אמיץ!' : 'תיקו!';
+      tag.textContent = outcome === 'win' ? 'ווין' : outcome === 'lose' ? 'לוז' : 'תיקו';
+      tag.className = 'tag ' + outcome;
+
+      stats.innerHTML = `את/ה: <strong>${youScore}</strong> / ${TOTAL_ROUNDS} &nbsp;•&nbsp; יריב: <strong>${rivalScore}</strong> / ${TOTAL_ROUNDS}`;
+
+      $('#roundPill').textContent = 'המשחק הסתיים';
+    }
+
+    // === קיצורי דרך ===
+    function setupKeys() {
+      window.addEventListener('keydown', (e) => {
+        const k = e.key;
+        if (k >= '1' && k <= '5') {
+          const idx = Number(k) - 1;
+          const btn = $$('#options .btn')[idx];
+          btn?.click();
+        }
+      });
+    }
+
+    $('#playAgain').addEventListener('click', startMatchmaking);
+
+    // יציאה לדרך
+    setupKeys();
+    startMatchmaking();
+  </script>
+</body>
+</html>
